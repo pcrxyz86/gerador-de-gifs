@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Criador de Figurinhas & GIFs para Kwai</title>
+  <!-- Fontes estilizadas do Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bangers&family=Fredoka:wght@600;700&family=Lobster&family=Pacifico&family=Poppins:wght@500;700&display=swap" rel="stylesheet">
+  <!-- Biblioteca gifshot para exportar GIFs reais no navegador -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gifshot/0.3.2/gifshot.min.js"></script>
+  <style>
+    :root {
+      --kwai-orange: #ff4906;
+      --kwai-orange-hover: #e03e00;
+      --bg-dark: #121214;
+      --panel-bg: #1e1e24;
+      --border-color: #2f2f38;
+      --text-main: #f4f4f6;
+      --text-muted: #a1a1aa;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: linear-gradient(90deg, #ff4906, #ff7b00);
+      padding: 14px 20px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 1.2rem;
+      letter-spacing: 0.5px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    }
+
+    .app-container {
+      display: grid;
+      grid-template-columns: 1fr 400px;
+      gap: 20px;
+      max-width: 1200px;
+      width: 100%;
+      margin: 20px auto;
+      padding: 0 16px;
+      flex: 1;
+    }
+
+    /* Área de Visualização (Canvas) */
+    .preview-section {
+      background-color: var(--panel-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .canvas-wrapper {
+      /* Fundo quadriculado estilo PNG transparente */
+      background-image: 
+        linear-gradient(45deg, #2a2a32 25%, transparent 25%), 
+        linear-gradient(-45deg, #2a2a32 25%, transparent 25%), 
+        linear-gradient(45deg, transparent 75%, #2a2a32 75%), 
+        linear-gradient(-45deg, transparent 75%, #2a2a32 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+      border-radius: 12px;
+      padding: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      max-width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    canvas {
+      max-width: 100%;
+      height: auto;
+      border-radius: 8px;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    canvas:active {
+      cursor: grabbing;
+    }
+
+    .tip-text {
+      margin-top: 12px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* Painel de Controles */
+    .controls-section {
+      background-color: var(--panel-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-height: calc(100vh - 100px);
+      overflow-y: auto;
+    }
+
+    .control-group {
+      background: #16161a;
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+    }
+
+    .control-group h3 {
+      font-size: 0.95rem;
+      margin-bottom: 10px;
+      color: #ff7b00;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      margin-top: 8px;
+    }
+
+    input[type="text"],
+    select,
+    input[type="range"] {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background: #25252d;
+      color: var(--text-main);
+      font-size: 0.9rem;
+    }
+
+    input[type="color"] {
+      width: 100%;
+      height: 38px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .row-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* Botão Upload Galeria */
+    .file-upload-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: #2b2b36;
+      border: 2px dashed #ff4906;
+      color: #fff;
+      padding: 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: 0.2s;
+      text-align: center;
+    }
+
+    .file-upload-btn:hover {
+      background: rgba(255, 73, 6, 0.15);
+    }
+
+    #imageInput {
+      display: none;
+    }
+
+    /* Botões de Download */
+    .download-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .btn-primary {
+      background: var(--kwai-orange);
+      color: #fff;
+      border: none;
+      padding: 14px;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-primary:hover {
+      background: var(--kwai-orange-hover);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .btn-secondary {
+      background: #2d2d38;
+      color: #fff;
+      border: 1px solid var(--border-color);
+      padding: 10px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover {
+      background: #3a3a48;
+    }
+
+    /* Responsividade para Celular */
+    @media (max-width: 850px) {
+      .app-container {
+        grid-template-columns: 1fr;
+        margin: 10px auto;
+      }
+
+      .controls-section {
+        max-height: none;
+      }
+
+      canvas {
+        width: 280px;
+        height: 280px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    ✨ Criador de Figurinhas & GIFs para Kwai
+  </header>
+
+  <main class="app-container">
+    <!-- Lado Esquerdo: Preview em Tempo Real -->
+    <section class="preview-section">
+      <div class="canvas-wrapper">
+        <canvas id="stickerCanvas" width="360" height="360"></canvas>
+      </div>
+      <p class="tip-text">💡 Arraste o texto direto na figurinha para mudar a posição!</p>
+    </section>
+
+    <!-- Lado Direito: Ferramentas de Edição -->
+    <section class="controls-section">
+
+      <!-- 1. Imagem de Referência da Galeria -->
+      <div class="control-group">
+        <h3>1. Imagem da Galeria & Formato</h3>
+        <label for="imageInput" class="file-upload-btn">
+          📁 Escolher Foto / Meme da Galeria
+        </label>
+        <input type="file" id="imageInput" accept="image/*" />
+
+        <div class="row-2">
+          <div>
+            <label>Formato da Figurinha</label>
+            <select id="shapeSelect">
+              <option value="square">Quadrado (Padrão)</option>
+              <option value="circle">Círculo</option>
+              <option value="heart">Coração ❤️ (Estilo "Linda")</option>
+              <option value="rounded">Bordas Arredondadas</option>
+              <option value="star">Estrela ⭐</option>
+            </select>
+          </div>
+          <div>
+            <label>Zoom da Foto</label>
+            <input type="range" id="imgZoom" min="0.5" max="2.5" step="0.05" value="1">
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div>
+            <label>Cor da Borda / Fundo</label>
+            <input type="color" id="bgColor" value="#e60023">
+          </div>
+          <div>
+            <label>Espessura Borda</label>
+            <input type="range" id="borderWidth" min="0" max="15" value="5">
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Texto Estilizado -->
+      <div class="control-group">
+        <h3>2. Texto & Efeitos nas Letras</h3>
+        <label>Digite sua frase (ex: Linda, Parabéns, Sucesso!)</label>
+        <input type="text" id="stickerText" value="Linda" placeholder="Digite aqui..." />
+
+        <div class="row-2">
+          <div>
+            <label>Estilo da Fonte</label>
+            <select id="fontFamily">
+              <option value="'Lobster', cursive">Cursiva Elegante (Parabéns)</option>
+              <option value="'Anton', sans-serif">Impacto / Meme</option>
+              <option value="'Fredoka', sans-serif">Arredondada Fofa</option>
+              <option value="'Bangers', cursive">Quadrinhos / Ação</option>
+              <option value="'Pacifico', cursive">Manuscrita Suave</option>
+            </select>
+          </div>
+          <div>
+            <label>Tamanho da Letra</label>
+            <input type="range" id="fontSize" min="20" max="90" value="54">
+          </div>
+        </div>
+
+        <div class="row-3">
+          <div>
+            <label>Cor Letra</label>
+            <input type="color" id="textColor" value="#ffffff">
+          </div>
+          <div>
+            <label>Contorno</label>
+            <input type="color" id="strokeColor" value="#000000">
+          </div>
+          <div>
+            <label>Brilho/Sombra</label>
+            <select id="textEffect">
+              <option value="outline">Contorno Forte</option>
+              <option value="neon">Brilho Neon ✨</option>
+              <option value="shadow3d">Sombra 3D</option>
+              <option value="rainbow">Arco-Íris Animado 🌈</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Animações e Efeitos Especiais -->
+      <div class="control-group">
+        <h3>3. Animação & Efeitos Especiais (GIF)</h3>
+        <div class="row-2">
+          <div>
+            <label>Animação da Figurinha</label>
+            <select id="animEffect">
+              <option value="pulse">Pulsar / Batimento 💓</option>
+              <option value="bounce">Pular (Bounce)</option>
+              <option value="shake">Tremer / Vibrar</option>
+              <option value="swing">Balançar (Pêndulo)</option>
+              <option value="none">Parada (Estática)</option>
+            </select>
+          </div>
+          <div>
+            <label>Partículas Especiais</label>
+            <select id="particleEffect">
+              <option value="hearts">Corações Subindo 💕</option>
+              <option value="sparkles">Brilhos / Estrelinhas ✨</option>
+              <option value="confetti">Confetes de Festa 🎉</option>
+              <option value="none">Sem Partículas</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Exportação Compatível com Kwai -->
+      <div class="download-actions">
+        <button id="downloadGifBtn" class="btn-primary">
+          ⬇️ Baixar Figurinha Animada (GIF Kwai)
+        </button>
+        <button id="downloadPngBtn" class="btn-secondary">
+          🖼️ Baixar Imagem Estática (PNG)
+        </button>
+      </div>
+
+    </section>
+  </main>
+
+  <script>
+    const canvas = document.getElementById('stickerCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // Elementos de controle
+    const imageInput = document.getElementById('imageInput');
+    const shapeSelect = document.getElementById('shapeSelect');
+    const imgZoom = document.getElementById('imgZoom');
+    const bgColor = document.getElementById('bgColor');
+    const borderWidth = document.getElementById('borderWidth');
+    const stickerText = document.getElementById('stickerText');
+    const fontFamily = document.getElementById('fontFamily');
+    const fontSize = document.getElementById('fontSize');
+    const textColor = document.getElementById('textColor');
+    const strokeColor = document.getElementById('strokeColor');
+    const textEffect = document.getElementById('textEffect');
+    const animEffect = document.getElementById('animEffect');
+    const particleEffect = document.getElementById('particleEffect');
+    const downloadGifBtn = document.getElementById('downloadGifBtn');
+    const downloadPngBtn = document.getElementById('downloadPngBtn');
+
+    // Estado da aplicação
+    let uploadedImg = null;
+    let textPos = { x: canvas.width / 2, y: canvas.height / 2 + 15 };
+    let isDraggingText = false;
+    let frameCount = 0;
+
+    // Sistema de partículas
+    const particles = Array.from({ length: 18 }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      size: 10 + Math.random() * 12,
+      speed: 1 + Math.random() * 2,
+      phase: Math.random() * Math.PI * 2
+    }));
+
+    // Carregar imagem da galeria
+    imageInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const img = new Image();
+        img.onload = () => {
+          uploadedImg = img;
+          // Se o usuário carregou foto, muda padrão para quadrado se ainda estiver no coração
+          if (shapeSelect.value === 'heart') {
+            shapeSelect.value = 'rounded';
+          }
+        };
+        img.src = event.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // Arrastar texto no Canvas (Mouse e Touch para celular)
+    function getPointerPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: (clientX - rect.left) * (canvas.width / rect.width),
+        y: (clientY - rect.top) * (canvas.height / rect.height)
+      };
+    }
+
+    canvas.addEventListener('mousedown', (e) => { isDraggingText = true; textPos = getPointerPos(e); });
+    canvas.addEventListener('mousemove', (e) => { if (isDraggingText) textPos = getPointerPos(e); });
+    window.addEventListener('mouseup', () => { isDraggingText = false; });
+
+    canvas.addEventListener('touchstart', (e) => { isDraggingText = true; textPos = getPointerPos(e); }, { passive: true });
+    canvas.addEventListener('touchmove', (e) => { if (isDraggingText) textPos = getPointerPos(e); }, { passive: true });
+    window.addEventListener('touchend', () => { isDraggingText = false; });
+
+    // Desenhar recortes de formato
+    function applyShapePath(ctx, shape, w, h) {
+      ctx.beginPath();
+      const pad = 25;
+      if (shape === 'circle') {
+        ctx.arc(w / 2, h / 2, (w / 2) - pad, 0, Math.PI * 2);
+      } else if (shape === 'rounded') {
+        const r = 36;
+        ctx.roundRect(pad, pad, w - pad * 2, h - pad * 2, r);
+      } else if (shape === 'heart') {
+        const topCurveHeight = h * 0.3;
+        ctx.moveTo(w / 2, h * 0.85);
+        ctx.bezierCurveTo(w * 0.1, h * 0.6, w * 0.05, h * 0.2, w / 2, topCurveHeight);
+        ctx.bezierCurveTo(w * 0.95, h * 0.2, w * 0.9, h * 0.6, w / 2, h * 0.85);
+      } else if (shape === 'star') {
+        const cx = w / 2, cy = h / 2, spikes = 5, outerR = w * 0.43, innerR = w * 0.2;
+        let rot = Math.PI / 2 * 3;
+        let step = Math.PI / spikes;
+        ctx.moveTo(cx, cy - outerR);
+        for (let i = 0; i < spikes; i++) {
+          ctx.lineTo(cx + Math.cos(rot) * outerR, cy + Math.sin(rot) * outerR);
+          rot += step;
+          ctx.lineTo(cx + Math.cos(rot) * innerR, cy + Math.sin(rot) * innerR);
+          rot += step;
+        }
+        ctx.closePath();
+      } else {
+        ctx.rect(pad, pad, w - pad * 2, h - pad * 2);
+      }
+    }
+
+    // Função principal que desenha cada frame
+    function renderFrame(t) {
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.save();
+
+      // Cálculo de animação global
+      const anim = animEffect.value;
+      let scale = 1, offsetX = 0, offsetY = 0, angle = 0;
+
+      if (anim === 'pulse') {
+        scale = 1 + Math.sin(t * 0.15) * 0.07;
+      } else if (anim === 'bounce') {
+        offsetY = -Math.abs(Math.sin(t * 0.15)) * 18;
+      } else if (anim === 'shake') {
+        offsetX = Math.sin(t * 0.8) * 6;
+      } else if (anim === 'swing') {
+        angle = Math.sin(t * 0.12) * 0.1;
+      }
+
+      ctx.translate(w / 2 + offsetX, h / 2 + offsetY);
+      ctx.rotate(angle);
+      ctx.scale(scale, scale);
+      ctx.translate(-w / 2, -h / 2);
+
+      // Aplicar recorte de formato
+      const shape = shapeSelect.value;
+      applyShapePath(ctx, shape, w, h);
+      ctx.save();
+      ctx.clip();
+
+      // Fundo colorido ou gradiente (estilo coração vermelho do Kwai)
+      const grad = ctx.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, bgColor.value);
+      grad.addColorStop(1, '#59000d');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Desenhar foto da galeria se houver
+      if (uploadedImg) {
+        const zoom = parseFloat(imgZoom.value);
+        const aspect = uploadedImg.width / uploadedImg.height;
+        let drawW = w * zoom;
+        let drawH = h * zoom;
+        if (aspect > 1) drawW = drawH * aspect;
+        else drawH = drawW / aspect;
+
+        ctx.drawImage(
+          uploadedImg,
+          (w - drawW) / 2,
+          (h - drawH) / 2,
+          drawW,
+          drawH
+        );
+      }
+
+      ctx.restore();
+
+      // Desenhar borda ao redor do formato
+      const bWidth = parseInt(borderWidth.value, 10);
+      if (bWidth > 0) {
+        applyShapePath(ctx, shape, w, h);
+        ctx.lineWidth = bWidth;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+      }
+
+      // Desenhar Texto
+      const text = stickerText.value;
+      if (text.trim() !== '') {
+        ctx.save();
+        ctx.font = `bold ${fontSize.value}px ${fontFamily.value}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        const effect = textEffect.value;
+        ctx.lineJoin = 'round';
+
+        if (effect === 'neon') {
+          ctx.shadowColor = textColor.value;
+          ctx.shadowBlur = 18;
+        } else if (effect === 'shadow3d') {
+          ctx.fillStyle = strokeColor.value;
+          ctx.fillText(text, textPos.x + 5, textPos.y + 5);
+        }
+
+        // Contorno
+        ctx.lineWidth = Math.max(4, parseInt(fontSize.value) * 0.14);
+        ctx.strokeStyle = strokeColor.value;
+        ctx.strokeText(text, textPos.x, textPos.y);
+
+        // Preenchimento da letra
+        if (effect === 'rainbow') {
+          const hue = (t * 10) % 360;
+          ctx.fillStyle = `hsl(${hue}, 100%, 60%)`;
+        } else {
+          ctx.fillStyle = textColor.value;
+        }
+        ctx.fillText(text, textPos.x, textPos.y);
+        ctx.restore();
+      }
+
+      ctx.restore();
+
+      // Desenhar Partículas Especiais
+      const pType = particleEffect.value;
+      if (pType !== 'none') {
+        particles.forEach((p, idx) => {
+          p.y -= p.speed;
+          if (p.y < -20) {
+            p.y = h + 20;
+            p.x = Math.random() * w;
+          }
+          const swayX = p.x + Math.sin(t * 0.1 + p.phase) * 10;
+          ctx.font = `${p.size}px Arial`;
+          if (pType === 'hearts') {
+            ctx.fillText(idx % 2 === 0 ? '❤️' : '💖', swayX, p.y);
+          } else if (pType === 'sparkles') {
+            ctx.fillText('✨', swayX, p.y);
+          } else if (pType === 'confetti') {
+            ctx.fillStyle = `hsl(${(idx * 45 + t * 5) % 360}, 90%, 55%)`;
+            ctx.fillRect(swayX, p.y, 8, 8);
+          }
+        });
+      }
+    }
+
+    // Loop de animação na tela
+    function animateLoop() {
+      frameCount++;
+      renderFrame(frameCount);
+      requestAnimationFrame(animateLoop);
+    }
+    animateLoop();
+
+    // Baixar PNG Estático
+    downloadPngBtn.addEventListener('click', () => {
+      const link = document.createElement('a');
+      link.download = 'figurinha-kwai.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    });
+
+    // Gerar e Baixar GIF Animado compatível com Kwai
+    downloadGifBtn.addEventListener('click', () => {
+      downloadGifBtn.disabled = true;
+      downloadGifBtn.textContent = '⏳ Gerando GIF para Kwai...';
+
+      const frames = [];
+      const totalFrames = 24;
+
+      for (let i = 0; i < totalFrames; i++) {
+        renderFrame(i * 2);
+        frames.push(canvas.toDataURL('image/png'));
+      }
+
+      gifshot.createGIF({
+        images: frames,
+        gifWidth: 360,
+        gifHeight: 360,
+        interval: 0.06,
+        numWorkers: 2
+      }, function (obj) {
+        downloadGifBtn.disabled = false;
+        downloadGifBtn.textContent = '⬇️ Baixar Figurinha Animada (GIF Kwai)';
+
+        if (!obj.error) {
+          const link = document.createElement('a');
+          link.href = obj.image;
+          link.download = 'figurinha-kwai.gif';
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+        } else {
+          alert('Erro ao gerar o GIF. Tente novamente.');
+        }
+      });
+    });
+  </script>
+</body>
+</html>
